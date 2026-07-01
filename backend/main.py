@@ -1,6 +1,9 @@
 import asyncio
+import ipaddress
+import socket
 import time
 from typing import Dict, List, Optional
+from urllib.parse import urlparse
 from pydantic import BaseModel
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -33,34 +36,70 @@ class TargetResponse(BaseModel):
 
 # In-memory state: maps URL to its current stats
 targets: Dict[str, TargetStats] = {}
+_targets_lock = asyncio.Lock()
+
+PRIVATE_RANGES = [
+    ipaddress.ip_network("10.0.0.0/8"),
+    ipaddress.ip_network("172.16.0.0/12"),
+    ipaddress.ip_network("192.168.0.0/16"),
+    ipaddress.ip_network("127.0.0.0/8"),
+    ipaddress.ip_network("169.254.0.0/16"),
+    ipaddress.ip_network("::1/128"),
+    ipaddress.ip_network("fd00::/8"),
+]
+
+def is_private_host(host: str) -> bool:
+    try:
+        addr = ipaddress.ip_address(host)
+        return any(addr in net for net in PRIVATE_RANGES)
+    except ValueError:
+        pass
+    try:
+        infos = socket.getaddrinfo(host, None)
+        for info in infos:
+            addr = ipaddress.ip_address(info[4][0])
+            if any(addr in net for net in PRIVATE_RANGES):
+                return True
+    except OSError:
+        return True
+    return False
+
+def validate_url(url: str) -> str:
+    parsed = urlparse(url)
+    host = parsed.hostname or ""
+    if parsed.scheme not in ("http", "https"):
+        raise HTTPException(status_code=400, detail="Only http/https URLs are allowed")
+    if is_private_host(host):
+        raise HTTPException(status_code=400, detail="Internal/private URLs are not allowed")
+    return url
 
 def normalize_url(url: str) -> str:
-    """Auto-adds https:// if no protocol is specified."""
     if not url.startswith("http://") and not url.startswith("https://"):
-        return f"https://{url}"
-    return url
+        url = f"https://{url}"
+    return validate_url(url)
 
 @app.post("/targets", response_model=TargetResponse)
 async def add_target(req: AddTargetRequest):
     url = normalize_url(req.url)
-    if url in targets:
-        raise HTTPException(status_code=400, detail="Target already exists")
-    
-    targets[url] = TargetStats(url=url)
+    async with _targets_lock:
+        if url in targets:
+            raise HTTPException(status_code=400, detail="Target already exists")
+        targets[url] = TargetStats(url=url)
     return targets[url]
 
 @app.delete("/targets")
 async def remove_target(url: str):
     url = normalize_url(url)
-    if url not in targets:
-        raise HTTPException(status_code=404, detail="Target not found")
-    
-    del targets[url]
+    async with _targets_lock:
+        if url not in targets:
+            raise HTTPException(status_code=404, detail="Target not found")
+        del targets[url]
     return {"message": "Target removed successfully"}
 
 @app.get("/targets", response_model=List[TargetResponse])
 async def list_targets():
-    return list(targets.values())
+    async with _targets_lock:
+        return list(targets.values())
 
 async def ping_target(client: httpx.AsyncClient, url: str):
     start_time = time.time()
@@ -82,11 +121,11 @@ async def ping_target(client: httpx.AsyncClient, url: str):
 async def ping_worker():
     async with httpx.AsyncClient() as client:
         while True:
-            if targets:
-                # Ping all targets concurrently
-                tasks = [ping_target(client, url) for url in targets.keys()]
+            async with _targets_lock:
+                urls = list(targets.keys())
+            if urls:
+                tasks = [ping_target(client, url) for url in urls]
                 await asyncio.gather(*tasks)
-            # Loop every 30 seconds
             await asyncio.sleep(30)
 
 @app.on_event("startup")

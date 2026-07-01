@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Uptime Monitor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0B0F19; /* Deep Slate */
+            --surface-color: #131B2C;
+            --surface-hover: #1A2438;
+            --text-main: #F1F5F9;
+            --text-muted: #94A3B8;
+            --neon-green: #00FF9D; /* Neon Mint */
+            --neon-red: #FF4D4D;
+            --border-color: #222F43;
+            --primary-accent: #3B82F6;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            padding: 40px 20px;
+        }
+
+        header {
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 600;
+            margin: 0;
+            background: linear-gradient(90deg, #FFFFFF, #94A3B8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .add-form {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 30px;
+            background: var(--surface-color);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        input[type="text"] {
+            flex-grow: 1;
+            background: rgba(11, 15, 25, 0.5);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.2s ease;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--primary-accent);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+        }
+
+        button {
+            background: var(--text-main);
+            color: var(--bg-color);
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        button:hover {
+            background: #E2E8F0;
+            transform: translateY(-1px);
+        }
+
+        button.btn-delete {
+            background: transparent;
+            color: var(--text-muted);
+            padding: 6px 12px;
+            font-size: 13px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+        }
+
+        button.btn-delete:hover {
+            background: rgba(255, 77, 77, 0.1);
+            color: var(--neon-red);
+            border-color: rgba(255, 77, 77, 0.3);
+        }
+
+        .table-container {
+            background: var(--surface-color);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th, td {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            font-weight: 500;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr {
+            transition: background 0.2s ease;
+        }
+
+        tr:hover {
+            background: var(--surface-hover);
+        }
+
+        .url-cell {
+            font-weight: 500;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .status-badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+
+        .status-up {
+            color: var(--neon-green);
+            background: rgba(0, 255, 157, 0.1);
+        }
+
+        .status-up::before {
+            background-color: var(--neon-green);
+            box-shadow: 0 0 8px var(--neon-green);
+        }
+
+        .status-down {
+            color: var(--neon-red);
+            background: rgba(255, 77, 77, 0.1);
+        }
+
+        .status-down::before {
+            background-color: var(--neon-red);
+            box-shadow: 0 0 8px var(--neon-red);
+        }
+        
+        .status-unknown {
+            color: var(--text-muted);
+        }
+        .status-unknown::before {
+            background-color: var(--text-muted);
+        }
+
+        .latency-cell {
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .time-cell {
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+        
+        /* Skeleton loading or empty state */
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Uptime Monitor</h1>
+    </header>
+
+    <div class="add-form">
+        <input type="text" id="urlInput" placeholder="Enter URL to monitor (e.g., example.com)" autocomplete="off" />
+        <button onclick="addTarget()">Add Target</button>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Target URL</th>
+                    <th>Status</th>
+                    <th>Latency</th>
+                    <th>Last Checked</th>
+                    <th style="text-align: right;">Action</th>
+                </tr>
+            </thead>
+            <tbody id="targetsTableBody">
+                <!-- Rows injected via JS -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const API_BASE = 'http://localhost:8000/targets';
+
+    async function fetchTargets() {
+        try {
+            const response = await fetch(API_BASE);
+            if (!response.ok) throw new Error('Network response was not ok');
+            const data = await response.json();
+            renderTable(data);
+        } catch (error) {
+            console.error('Error fetching targets:', error);
+        }
+    }
+
+    async function addTarget() {
+        const urlInput = document.getElementById('urlInput');
+        const url = urlInput.value.trim();
+        if (!url) return;
+
+        try {
+            const response = await fetch(API_BASE, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ url })
+            });
+            
+            if (response.ok) {
+                urlInput.value = '';
+                fetchTargets(); // Refresh immediately
+            } else {
+                const err = await response.json();
+                alert(err.detail || 'Failed to add target');
+            }
+        } catch (error) {
+            console.error('Error adding target:', error);
+            alert('Failed to add target. Is the backend running?');
+        }
+    }
+
+    async function removeTarget(url) {
+        try {
+            const response = await fetch(`${API_BASE}?url=${encodeURIComponent(url)}`, {
+                method: 'DELETE'
+            });
+            if (response.ok) {
+                fetchTargets(); // Refresh immediately
+            }
+        } catch (error) {
+            console.error('Error removing target:', error);
+        }
+    }
+
+    function formatTime(timestamp) {
+        if (!timestamp) return 'Never';
+        const date = new Date(timestamp * 1000);
+        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function renderTable(targets) {
+        const tbody = document.getElementById('targetsTableBody');
+        
+        if (targets.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state">No targets added yet.</div></td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = targets.map(target => {
+            const statusClass = target.status === 'UP' ? 'status-up' : (target.status === 'DOWN' ? 'status-down' : 'status-unknown');
+            const latency = target.latency_ms !== null ? `${target.latency_ms} ms` : '-';
+            
+            return `
+                <tr>
+                    <td class="url-cell">${target.url}</td>
+                    <td><span class="status-badge ${statusClass}">${target.status}</span></td>
+                    <td class="latency-cell">${latency}</td>
+                    <td class="time-cell">${formatTime(target.last_checked)}</td>
+                    <td style="text-align: right;">
+                        <button class="btn-delete" onclick="removeTarget('${target.url}')">Remove</button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    // Initial fetch
+    fetchTargets();
+
+    // Poll every 10 seconds
+    setInterval(fetchTargets, 10000);
+
+    // Allow Enter key to submit
+    document.getElementById('urlInput').addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') {
+            addTarget();
+        }
+    });
+</script>
+</body>
+</html>

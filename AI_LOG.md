@@ -13,3 +13,12 @@
 **Course Corrections & Troubleshooting:**
 * **Environment Setup:** Encountered an `externally-managed-environment` block on Linux when installing dependencies. Rather than bypassing system packages with `--break-system-packages`, I enforced standard Python isolation by wrapping the backend in a `venv` and adding appropriate `.gitignore` rules before committing.
 * **Port Management:** Hit an `[Errno 98] Address already in use` error during Uvicorn testing due to a hanging background process on port 8000. Force-killed the TCP connection to free the port and ensure clean local orchestration moving forward.
+
+### 2. Frontend UI & Dashboard
+**Goal:** Deliver a lightweight, aesthetically polished UI without heavy build steps.
+
+**Prompt Snippet:** 
+> *"okay backend is solid. let's knock out the frontend now. skip react or any heavy build steps, just generate a single vanilla index.html... for the UI, i want to match a sleek fintech aesthetic..."*
+
+**Course Corrections & Troubleshooting:**
+* **CORS Middleware Integration:** During the frontend generation, the AI proactively identified that serving the UI statically would trigger Cross-Origin Resource Sharing (CORS) blocks when polling the backend API on port 8000. It successfully updated `backend/main.py` to inject FastAPI's `CORSMiddleware`, ensuring seamless decoupled testing prior to Docker network orchestration.

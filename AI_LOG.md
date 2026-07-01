@@ -22,3 +22,12 @@
 
 **Course Corrections & Troubleshooting:**
 * **CORS Middleware Integration:** During the frontend generation, the AI proactively identified that serving the UI statically would trigger Cross-Origin Resource Sharing (CORS) blocks when polling the backend API on port 8000. It successfully updated `backend/main.py` to inject FastAPI's `CORSMiddleware`, ensuring seamless decoupled testing prior to Docker network orchestration.
+
+### 3. Containerization & Orchestration
+**Goal:** Ensure the entire ecosystem spins up locally via a single `docker compose up` command.
+
+**Prompt Snippet:** 
+> *"this looks great. the frontend and backend are talking perfectly. let's wrap this up with the containerization. give me a simple Dockerfile for the python fastapi backend, a minimal Dockerfile using nginx for the static frontend, and the docker-compose.yml... expose the frontend on port 80 to my local host."*
+
+**Course Corrections & Troubleshooting:**
+* **Docker Port Conflicts:** Encountered `Bind for 0.0.0.0:8000 failed` during initial `docker compose up` testing due to zombie containers running in the background from earlier detached tests. Executed a hard teardown (`docker kill $(docker ps -q)` and `docker compose down --remove-orphans`) to clear the Docker network bridge and ensure a pristine startup environment.

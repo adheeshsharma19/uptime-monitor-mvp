@@ -7,6 +7,7 @@ This environment is fully containerized for local orchestration. To spin up the 
 
 ```bash
 docker compose up --build
+```
 
 The dashboard will immediately be available at http://localhost.
 🧪 System Verification & Testing Steps
@@ -30,6 +31,7 @@ Architectural Flow:
     Backend API: Deployed as a Fargate Task on AWS ECS, placed in private subnets, and exposed via an Application Load Balancer (ALB).
 
 Hypothetical Terraform Snippet (Backend Compute):
+
 Terraform
 
 resource "aws_ecs_task_definition" "backend" {

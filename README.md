@@ -33,7 +33,7 @@ Architectural Flow:
 Hypothetical Terraform Snippet (Backend Compute):
 
 Terraform
-
+```
 resource "aws_ecs_task_definition" "backend" {
   family                   = "uptime-monitor-backend"
   requires_compatibilities = ["FARGATE"]
@@ -51,6 +51,8 @@ resource "aws_ecs_task_definition" "backend" {
     }]
   }])
 }
+
+```
 
 🤖 AI Collaboration Log
 
